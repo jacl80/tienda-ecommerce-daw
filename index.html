@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tienda Ecommerce - JacLab DAW</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: system-ui, sans-serif; 
+            background: #0a1a0a; 
+            color: #e0ffe0; 
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { text-align: center; margin: 20px 0; color: #0f3; }
+        
+        /* Filtros */
+        .filtros { display: flex; gap: 10px; justify-content: center; margin: 20px 0; flex-wrap: wrap; }
+        .filtro { padding: 10px 20px; background: rgba(0,255,0,0.1); border: 1px solid #0f3; border-radius: 20px; cursor: pointer; }
+        .filtro.active { background: #0f3; color: #000; }
+        
+        /* Productos */
+        .productos { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+        .producto { 
+            background: rgba(0,20,10,0.9); 
+            border: 1px solid #0f3; 
+            border-radius: 12px; 
+            padding: 20px; 
+            text-align: center;
+        }
+        .precio { font-size: 24px; font-weight: bold; color: #0f3; margin: 10px 0; }
+        .btn { background: #0f3; color: #000; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .btn-carrito { width: 100%; margin-top: 10px; }
+        
+        /* Carrito */
+        .carrito { 
+            position: fixed; 
+            top: 20px; 
+            right: 20px; 
+            background: rgba(0,20,10,0.95); 
+            border: 1px solid #0f3; 
+            border-radius: 12px; 
+            padding: 20px; 
+            min-width: 300px; 
+            backdrop-filter: blur(10px);
+        }
+        .total { font-size: 24px; color: #0f3; font-weight: bold; }
+        .vaciar { width: 100%; background: #f33; margin-top: 10px; }
+        
+        @media (max-width: 768px) { .carrito { position: static; margin: 20px auto; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛒 Tienda Ecommerce DAW</h1>
+        <div class="filtros">
+            <div class="filtro active" data-categoria="todos">Todos</div>
+            <div class="filtro" data-categoria="electronica">Electrónica</div>
+            <div class="filtro" data-categoria="ropa">Ropa</div>
+        </div>
+        
+        <div class="productos" id="productos"></div>
+    </div>
+    
+    <div class="carrito">
+        <h3>🛍️ Carrito (<span id="contador">0</span>)</h3>
+        <div id="carrito-items"></div>
+        <div class="total">Total: <span id="total">0€</span></div>
+        <button class="btn vaciar" onclick="vaciarCarrito()">🗑️ Vaciar</button>
+    </div>
+
+    <script>
+        // Productos (JSON simulado)
+        const productos = [
+            {id: 1, nombre: "iPhone 15", precio: 999, categoria: "electronica", img: "📱"},
+            {id: 2, nombre: "Camiseta Tech", precio: 25, categoria: "ropa", img: "👕"},
+            {id: 3, nombre: "MacBook Pro", precio: 1999, categoria: "electronica", img: "💻"},
+            {id: 4, nombre: "Pantalones", precio: 45, categoria: "ropa", img: "👖"},
+            {id: 5, nombre: "AirPods", precio: 199, categoria: "electronica", img: "🎧"},
+            {id: 6, nombre: "Sudadera", precio: 60, categoria: "ropa", img: "🧥"}
+        ];
+
+        let carrito = [];
+
+        // Render productos
+        function renderProductos(productosFiltrados) {
+            const productosDiv = document.getElementById('productos');
+            productosDiv.innerHTML = productosFiltrados.map(p => `
+                <div class="producto">
+                    <div style="font-size: 48px; margin: 20px 0;">${p.img}</div>
+                    <h3>${p.nombre}</h3>
+                    <div class="precio">${p.precio}€</div>
+                    <button class="btn btn-carrito" onclick="agregarCarrito(${p.id})">Añadir 🛒</button>
+                </div>
+            `).join('');
+        }
+
+        // Filtros
+        document.querySelectorAll('.filtro').forEach(f => {
+            f.addEventListener('click', () => {
+                document.querySelector('.filtro.active').classList.remove('active');
+                f.classList.add('active');
+                const categoria = f.dataset.categoria;
+                const filtrados = categoria === 'todos' ? productos : productos.filter(p => p.categoria === categoria);
+                renderProductos(filtrados);
+            });
+        });
+
+        // Carrito
+        function agregarCarrito(id) {
+            const producto = productos.find(p => p.id === id);
+            const existente = carrito.find(item => item.id === id);
+            if (existente) {
+                existente.cantidad++;
+            } else {
+                carrito.push({...producto, cantidad: 1});
+            }
+            renderCarrito();
+        }
+
+        function renderCarrito() {
+            const items = document.getElementById('carrito-items');
+            const total = document.getElementById('total');
+            const contador = document.getElementById('contador');
+            
+            items.innerHTML = carrito.map(item => `
+                <div style="display: flex; justify-content: space-between; margin: 8px 0;">
+                    <span>${item.nombre} x${item.cantidad}</span>
+                    <span>${(item.precio * item.cantidad).toFixed(2)}€</span>
+                </div>
+            `).join('');
+            
+            const totalPrecio = carrito.reduce((sum, item) => sum + (item.precio * item.cantidad), 0);
+            total.textContent = totalPrecio.toFixed(2) + '€';
+            contador.textContent = carrito.reduce((sum, item) => sum + item.cantidad, 0);
+        }
+
+        function vaciarCarrito() {
+            carrito = [];
+            renderCarrito();
+        }
+
+        // Inicializar
+        renderProductos(productos);
+    </script>
+</body>
+</html>
